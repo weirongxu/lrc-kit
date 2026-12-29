@@ -27,11 +27,11 @@ function padStartZero2(num: number | string): string {
  * @param timestamp second timestamp
  */
 export function timestampToString(timestamp: number): string {
-  const minutes = Math.floor(timestamp / 60);
-  const secondsFraction = timestamp % 60;
-  const seconds = Math.floor(secondsFraction);
-  const fraction = Math.round((secondsFraction - seconds) * 100);
-  return `${padStartZero2(minutes)}:${padStartZero2(seconds)}.${fraction.toString().padEnd(2, '0')}`;
+  const hundredths = Math.round(timestamp * 100);
+  const minutes = Math.floor(hundredths / 6000);
+  const seconds = Math.floor(hundredths / 100) % 60;
+  const fraction = hundredths % 100;
+  return `${padStartZero2(minutes)}:${padStartZero2(seconds)}.${padStartZero2(fraction)}`;
 }
 
 export type LineFormat = '\r\n' | '\r' | '\n';
@@ -134,14 +134,12 @@ export class Lrc {
 
       // uniqueness
       for (const lyric of this.lyrics) {
-        const existLyric = lyricsMap.get(lyric.rawContent);
+        const { rawContent = lyric.content } = lyric;
+        const existLyric = lyricsMap.get(rawContent);
         if (existLyric) {
           existLyric[0].push(lyric.timestamp);
         } else {
-          lyricsMap.set(lyric.rawContent, [
-            [lyric.timestamp],
-            lyric.rawContent,
-          ]);
+          lyricsMap.set(rawContent, [[lyric.timestamp], rawContent]);
         }
       }
 

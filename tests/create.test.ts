@@ -1,4 +1,4 @@
-import { Lrc, timestampToString } from '../src/lrc-kit';
+import { Lrc, type Lyric, timestampToString } from '../src/lrc-kit';
 
 let lrc: Lrc;
 
@@ -15,6 +15,31 @@ beforeEach(() => {
 test('timestampToString', () => {
   expect(timestampToString(143.54)).toEqual('02:23.54');
   expect(timestampToString(3.21)).toEqual('00:03.21');
+});
+
+test('pads hundredths on the left', () => {
+  expect(timestampToString(1.05)).toBe('00:01.05');
+});
+
+test('carries rounded hundredths into seconds and minutes', () => {
+  expect(timestampToString(9.999)).toBe('00:10.00');
+  expect(timestampToString(59.999)).toBe('01:00.00');
+});
+
+test('combines manually created lines by content when rawContent is missing', () => {
+  // JavaScript callers can omit rawContent, as in the README.
+  lrc.lyrics = [
+    { timestamp: 1, content: 'first' },
+    { timestamp: 2, content: 'second' },
+    { timestamp: 3, content: 'first' },
+  ] as Lyric[];
+
+  expect(lrc.toString()).toBe('[00:01.00][00:03.00]first\r\n[00:02.00]second');
+});
+
+test('preserves distinct word timestamps when combining enhanced lines', () => {
+  const text = '[00:01.00]a <00:01.50>b\r\n[00:02.00]a <00:02.50>b';
+  expect(Lrc.parse(text, { enhanced: true }).toString()).toBe(text);
 });
 
 describe('modify lyrics', () => {
